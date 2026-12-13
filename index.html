@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overlay</title>
+<style>
+  html, body { margin:0; height:100%; background:transparent !important; overflow:hidden; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+  video { position:fixed; left:0; top:0; width:2px; height:2px; opacity:0.01; pointer-events:none; }
+</style>
+</head>
+<body>
+<video id="v" src="overlay.mp4?v=1" autoplay loop muted playsinline webkit-playsinline></video>
+<canvas id="c" width="1920" height="852"></canvas>
+<script>
+const v = document.getElementById('v');
+const c = document.getElementById('c');
+const x = c.getContext('2d', { willReadFrequently: true });
+v.muted = true;
+function draw() {
+  if (v.readyState < 2 || !v.videoWidth) return;
+  const W = v.videoWidth, H = v.videoHeight;
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  x.drawImage(v, 0, 0, W, H);
+  const f = x.getImageData(0, 0, W, H), d = f.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i+1], b = d[i+2];
+    const k = Math.min(r, b) - g;
+    if (k > 90) d[i+3] = 0;
+    else if (k > 30) {
+      d[i+3] = 255 * (1 - (k - 30) / 60);
+      d[i] = r - k; d[i+2] = b - k;
+    }
+  }
+  x.putImageData(f, 0, 0);
+}
+setInterval(draw, 40);
+setInterval(() => { if (v.paused) v.play().catch(() => {}); }, 1000);
+v.play().catch(() => {});
+</script>
+</body>
+</html>
